@@ -12,7 +12,9 @@ There was one big constraint: no labels. Nobody had sat down and written out eac
 
 ## What ten years of deals look like
 
-After cleaning, the history came to 198,955 deals across 6,339 lenders. For each deal I used six things: the state, the asset type (multifamily, industrial, retail and so on), the loan purpose (acquisition, refinance, construction or supplemental), the loan amount, the term, and the spread over Treasury.
+After cleaning, the history came to 198,955 deals across 6,339 lenders. For each deal I used the state, the asset type (multifamily, industrial, retail and so on), the loan purpose (acquisition, refinance, construction or supplemental), the loan amount, the term, and the interest rate.
+
+The interest rate needed one change before it was useful. The data only had the raw rate, and raw rates mostly track the overall rate environment rather than the lender. A 4% loan in 2020 and a 7% loan in 2023 can be priced exactly the same way relative to the market at the time. Over ten years that spanned near-zero rates and the fastest hikes in decades, comparing raw rates would have grouped deals by *when* they happened instead of *how* they were priced. So I subtracted the Treasury yield at the time of each loan to get the spread over Treasury. The spread strips out the market-wide moves and leaves the part that reflects the lender's pricing and the risk they're taking on, which is comparable across all ten years.
 
 The first thing I noticed shaped everything after it. The lender distribution has an extremely long tail. 64% of lenders had fewer than ten deals, while the top 5% accounted for 55% of all transactions. A handful of big platforms do most of the lending, and thousands of small lenders show up only a few times.
 
