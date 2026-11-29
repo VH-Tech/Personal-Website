@@ -16,6 +16,7 @@ export const projects: Project[] = [
 		description:
 			'Sphota-240M, a non-causal language model, adapted to make fast, typed decisions instead of generating text. It answers within a single frame of a real-time game, even on a CPU.',
 		post: '/blog/sphota-system-one/',
+		url: 'https://mannas.ai/sphota',
 	},
 	{
 		title: 'Lender matchmaking at CapMatch',
