@@ -1,19 +1,57 @@
 /* ---------- Tokens ---------- */
-:root {
-	--bg: #161513;
-	--text: #e7e3da;
-	--heading: #f6f3ec;
-	--muted: #8f8a7f;
-	--line: #292723;
-	--code-bg: #1e1c19;
-	--accent: #a6be9c;
+/* Paper: black ink on white, like the illustration. */
+:root,
+:root[data-theme='paper'] {
+	color-scheme: light;
+	--bg: #fdfdfb;
+	--text: #262624;
+	--heading: #111110;
+	--muted: #6a6964;
+	--line: #dcdbd5;
+	--ink: #111110;
+	--shadow: #111110;
+	--code-bg: #f3f2ee;
+	--hl: #ecebe5;
+	--accent: #111110;
+	--art-filter: none;
 	--font-body: 'IBM Plex Sans', system-ui, sans-serif;
 	--font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+/* Night: the same ink, reversed onto charcoal. */
+:root[data-theme='night'] {
+	color-scheme: dark;
+	--bg: #161513;
+	--text: #e2ded5;
+	--heading: #f6f3ec;
+	--muted: #8f8a7f;
+	--line: #2f2d29;
+	--ink: #e2ded5;
+	--shadow: #55514a;
+	--code-bg: #1e1c19;
+	--hl: #2a2825;
+	--accent: #f6f3ec;
+	--art-filter: invert(1);
+}
+/* Follow the system setting unless the visitor picked light. */
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='paper']) {
+		color-scheme: dark;
+		--bg: #161513;
+		--text: #e2ded5;
+		--heading: #f6f3ec;
+		--muted: #8f8a7f;
+		--line: #2f2d29;
+		--ink: #e2ded5;
+		--shadow: #55514a;
+		--code-bg: #1e1c19;
+		--hl: #2a2825;
+		--accent: #f6f3ec;
+		--art-filter: invert(1);
+	}
 }
 
 /* ---------- Base ---------- */
 :root {
-	color-scheme: dark;
 	scroll-padding-top: 5rem;
 }
 *,
@@ -70,12 +108,16 @@ p {
 	margin: 0 0 1.4em;
 }
 a {
-	color: var(--accent);
-	text-decoration-thickness: 1px;
-	text-underline-offset: 0.2em;
-}
-a:hover {
+	color: var(--heading);
 	text-decoration-thickness: 2px;
+	text-underline-offset: 0.22em;
+}
+main a:hover {
+	background: var(--hl);
+}
+::selection {
+	background: var(--heading);
+	color: var(--bg);
 }
 a:focus-visible,
 button:focus-visible {
@@ -102,7 +144,7 @@ li::marker {
 blockquote {
 	margin: 1.8em 0;
 	padding: 0 0 0 1.2em;
-	border-left: 2px solid var(--accent);
+	border-left: 3px solid var(--ink);
 	color: var(--heading);
 }
 hr {
@@ -113,7 +155,17 @@ hr {
 img {
 	max-width: 100%;
 	height: auto;
-	border-radius: 6px;
+}
+/* Images inside posts sit in ink-outlined comic panels. */
+article img {
+	border: 2px solid var(--ink);
+	border-radius: 4px;
+	box-shadow: 5px 5px 0 var(--shadow);
+	background: #fff;
+}
+/* The illustration blends into the page in either theme. */
+.art {
+	filter: var(--art-filter);
 }
 code {
 	font-family: var(--font-mono);
@@ -128,9 +180,14 @@ pre {
 	line-height: 1.6;
 	padding: 1.1rem 1.25rem;
 	background: var(--code-bg) !important;
-	border: 1px solid var(--line);
-	border-radius: 8px;
+	color: var(--text) !important;
+	border: 2px solid var(--ink);
+	border-radius: 4px;
+	box-shadow: 4px 4px 0 var(--shadow);
 	overflow-x: auto;
+}
+pre span {
+	color: inherit !important;
 }
 pre > code {
 	all: unset;

@@ -1,5 +1,7 @@
 ---
+import { Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
+import illustration from '../assets/vatsal-ink.png';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
@@ -20,10 +22,22 @@ const posts = (await getCollection('blog')).sort(
 	<body>
 		<Header />
 		<main class="page">
-			<h1>Hi, I'm Vatsal.</h1>
-			<p class="lede">
-				I write about the projects I work on and the things I think about. <a href="/about">More about me</a>.
-			</p>
+			<section class="hero">
+				<div>
+					<h1>Hi, I'm Vatsal.</h1>
+					<p class="lede">
+						I write about the projects I work on and the things I think about. <a href="/about">More about me</a>.
+					</p>
+				</div>
+				<Image
+					class="art hero-art"
+					src={illustration}
+					alt="Ink drawing of Vatsal, curly hair and glasses, working on a laptop with a cup of coffee"
+					width={480}
+					height={480}
+					loading="eager"
+				/>
+			</section>
 			<h2>Projects</h2>
 			<ProjectList />
 			<h2 class="writing">Writing</h2>
@@ -33,6 +47,26 @@ const posts = (await getCollection('blog')).sort(
 	</body>
 </html>
 <style>
+	.hero {
+		display: grid;
+		grid-template-columns: 1fr 13rem;
+		align-items: center;
+		gap: 1.5rem;
+		margin-bottom: 1rem;
+	}
+	.hero :global(.hero-art) {
+		width: 100%;
+		height: auto;
+	}
+	@media (max-width: 600px) {
+		.hero {
+			grid-template-columns: 1fr;
+		}
+		.hero :global(.hero-art) {
+			grid-row: 1;
+			width: 11rem;
+		}
+	}
 	.lede {
 		font-size: 1.15em;
 		color: var(--muted);

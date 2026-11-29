@@ -111,8 +111,10 @@ const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
 		color: var(--heading);
 	}
 	a.active {
-		color: var(--accent);
-		border-left-color: var(--accent);
+		color: var(--heading);
+		font-weight: 500;
+		border-left: 2px solid var(--ink);
+		margin-left: -1.5px;
 	}
 
 	.side {
