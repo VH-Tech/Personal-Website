@@ -40,7 +40,7 @@ const { title, description, pubDate, updatedDate } = Astro.props;
 	article p:has(> img:only-child) {
 		margin: 2rem 0 0.6rem;
 	}
-	article p:has(> em:only-child) {
+	article p:has(> img:only-child) + p:has(> em:only-child) {
 		margin: 0 0 2rem;
 		color: var(--muted);
 		font-size: 0.85em;

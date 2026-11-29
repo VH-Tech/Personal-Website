@@ -1,54 +1,26 @@
 ---
-title: 'Matching lenders to deals with Item2Vec and Gaussian mixtures'
-description: 'How I built an unsupervised model that ranks commercial real estate lenders for an incoming deal, learned entirely from 10 years of transaction history.'
+title: 'Finding the lender a broker should call'
+description: 'How I built a model at CapMatch that ranks commercial real estate lenders for a new deal, learned from nothing but ten years of who funded what.'
 pubDate: 'May 1 2026'
 ---
 
-*I built this matchmaking model at CapMatch. Model version V1, trained on 10 years of commercial real estate transactions (March 2016 to March 2026).*
+When a commercial real estate broker has a deal to finance, they pick up the phone and call the lenders they already know. That works, but it means the deal only ever reaches a small circle of relationships. Somewhere out there are lenders who have funded dozens of deals just like it and who never get the call.
 
-## What We Are Building
+At CapMatch I set out to build a model that finds those lenders. Give it an incoming deal, and it ranks every lender by how well the deal fits what they have historically funded. The point isn't to predict who the broker will call. It's to show them who they *should* call.
 
-A model that takes an incoming CRE deal and ranks lenders by how well the deal fits their historical funding mandate. No manual rules, no hardcoded criteria — the model learns lender behavior entirely from transaction history.
+There was one big constraint: no labels. Nobody had sat down and written out each lender's mandate. What I had was ten years of transactions, March 2016 to March 2026, recording which lender funded which deal. Everything the model knows, it had to learn from that.
 
-The value proposition is market expansion: surfacing qualified lenders outside a broker's existing relationship network who have demonstrated appetite for a given deal type. This is fundamentally different from predicting who a broker will call — it is about discovering who they *should* call.
+## What ten years of deals look like
 
----
+After cleaning, the history came to 198,955 deals across 6,339 lenders. For each deal I used six things: the state, the asset type (multifamily, industrial, retail and so on), the loan purpose (acquisition, refinance, construction or supplemental), the loan amount, the term, and the spread over Treasury.
 
-## The Data
+The first thing I noticed shaped everything after it. The lender distribution has an extremely long tail. 64% of lenders had fewer than ten deals, while the top 5% accounted for 55% of all transactions. A handful of big platforms do most of the lending, and thousands of small lenders show up only a few times.
 
-| Metric | Value |
-| --- | --- |
-| Raw transactions | 244,241 |
-| After 10-year window | 200,050 |
-| After geography filter | 199,905 |
-| After deduplication | 198,955 |
-| Unique lenders | 6,339 |
-| Date range | 2016-03-05 → 2026-03-05 |
+## Step one: teaching the model what a state means
 
-**Columns used:**
+A computer sees "Indiana" and "Illinois" as two unrelated strings. Any lender would tell you they are similar markets, and that multifamily and student housing attract many of the same lenders. I needed the model to learn that kind of similarity on its own.
 
-| Column | Type | Notes |
-| --- | --- | --- |
-| geography_state | Categorical | 52 distinct values |
-| asset_specialty | Categorical | 17 distinct values |
-| program_bucket | Categorical | 4 active values (acquisition, refinance, construction, supplemental) |
-| loan_amount | Continuous | Log-transformed |
-| loan_term_months | Continuous | 24.7% null — imputed from asset × purpose group median |
-| spread_over_treasury | Continuous | Used directly |
-
-**Key data finding:** The lender distribution is severely long-tailed. 64% of lenders have fewer than 10 deals. The top 5% of lenders contribute 55% of all transactions. This shaped every modeling decision downstream.
-
----
-
-## Stage 1 — Learning What Categories Mean (Item2Vec)
-
-### The Problem
-
-A statistical model cannot understand that Indiana and Illinois are similar lending markets, or that multifamily and student housing attract overlapping lender bases. Raw categorical strings carry no semantic meaning.
-
-### The Approach
-
-We treated each lender's historical portfolio as a sentence and each deal's categorical attributes as words. A lender who funded multifamily deals across the midwest produces a sentence like:
+The trick I used is borrowed from language models. Treat each lender's portfolio as a sentence, and each deal's attributes as words. A lender who funds multifamily across the Midwest produces a sentence like this:
 
 ```
 [STATE_IN, PROPERTY_MULTIFAMILY, PURPOSE_ACQUISITION,
@@ -56,280 +28,83 @@ We treated each lender's historical portfolio as a sentence and each deal's cate
  STATE_OH, PROPERTY_MULTIFAMILY, PURPOSE_REFINANCE, ...]
 ```
 
-We trained an Item2Vec model — a skip-gram neural network — on 3,554 such lender sentences. The model learns that tokens appearing together in many lender portfolios should be close in a 12-dimensional vector space. Indiana and Illinois end up close because lenders who fund in one tend to fund in the other.
+I trained an Item2Vec model, a small skip-gram network, on 3,554 of these lender sentences. It places every word in a 12-dimensional space so that words which keep turning up in the same portfolios sit close together. Indiana lands near Illinois because lenders who fund in one tend to fund in the other.
 
-### Key Design Decisions
+A few choices mattered more than I expected:
 
-**Hierarchical softmax instead of negative sampling.** With only 73 tokens in the vocabulary, randomly sampled negatives are likely to be genuine co-occurrences, corrupting the training signal. Hierarchical softmax computes the true probability over all 73 tokens, avoiding false negatives entirely. The computational cost is negligible at this vocabulary size.
+- **The vocabulary was tiny.** There were only 73 words in total. The usual training shortcut, negative sampling, picks random words and treats them as "not related", but with 73 words those random picks are often genuinely related. So I used hierarchical softmax, which computes the real probability over all 73 words. At this size it costs almost nothing.
+- **The big lenders were drowning everyone out.** Since the top 5% of lenders did over half the deals, an uncapped model would mostly learn the tastes of a few large platforms. I capped each lender at 145 deals during training. I tried a cap of 20 as well, and 145 gave clearly better geographic neighborhoods.
+- **Order means nothing in a portfolio.** The order a lender's deals appear in is arbitrary, so I shuffled each sentence to stop the model reading anything into position.
 
-**Cap at 145 deals per lender during training.** The top 5% of lenders contributed 55% of all transactions. Without a cap, the embedding space would reflect the portfolio preferences of a handful of large platforms rather than aggregate market structure. We tested cap=20 (p75) and cap=145 (p95) — cap=145 produced meaningfully better geographic neighborhoods.
-
-**Token shuffling within each lender sentence.** Deal order within a portfolio is arbitrary. Shuffling ensures the model treats portfolios as bags of co-occurring attributes rather than sequences, eliminating positional artifacts.
-
-**No temporal holdout during embedding training.** This is intentional. Embeddings learn market structure — which states and asset types tend to co-occur in lender portfolios. Market structure (Indiana and Illinois being similar markets) is stable over time and does not require a temporal holdout. Temporal integrity is enforced at the GMM evaluation layer instead.
-
-### Embedding Neighbor Validation
-
-After training, we confirmed the embedding space reflects real market structure by checking nearest neighbors:
+Then the moment of truth: did the space actually reflect the market? I checked each word's nearest neighbors.
 
 ```
-STATE_NY   → NJ, CT, PA, OH, MD        ← Northeast lending corridor
-STATE_CA   → NV, AZ, OR, WA            ← Western markets
-STATE_FL   → GA, AL, LA, Hospitality   ← Southeast + hospitality
-MULTIFAMILY → affordable, student, seniors, SFR
-INDUSTRIAL  → office, retail, hospitality
-SUPPLEMENTAL → student, affordable, seniors (GSE/agency products)
+STATE_NY     → NJ, CT, PA, OH, MD          the Northeast corridor
+STATE_CA     → NV, AZ, OR, WA              western markets
+STATE_FL     → GA, AL, LA, Hospitality     the Southeast, plus hospitality
+MULTIFAMILY  → affordable, student, seniors, SFR
+SUPPLEMENTAL → student, affordable, seniors   (agency products)
 ```
 
-### Reconstruction Test Result
+Nobody told the model any of this. It worked out the Northeast lending corridor, and that supplemental loans go with agency-style housing, purely from who funded what.
 
-To validate that the embedding space is genuinely discriminative, we ran a reconstruction test across 2,264 lenders:
+I also wanted proof that lenders really occupy distinct regions of this space. For 2,264 lenders, I fit a model on 80% of their deals and checked whether their other 20% looked more like them than random deals from the market. For 98% of lenders, it did.
 
-- Fit a GMM on 80% of each lender's deals in embedding space
-- Check whether the held-out 20% scores higher likelihood than random market deals
+## Step two: drawing each lender's territory
 
-| Metric | Result |
-| --- | --- |
-| Lenders tested | 2,264 |
-| Pct positive | **98.14%** |
-| Median separation | 42.3 log-likelihood units |
+With the embeddings in place, any deal becomes a list of 39 numbers: 12 for its state, 12 for its asset type, 12 for its purpose, plus the loan amount, term and spread. I kept the three 12-number blocks side by side instead of averaging them into one. Averaging would blur location, asset type and purpose together, and the whole point is that they behave differently.
 
-98% of lenders occupy a genuinely distinct region in the embedding space.
+Picture every deal a lender has funded as a dot in that space. Together the dots form a cloud: that lender's territory. For each lender I fit a Gaussian mixture model, which describes the shape and density of that cloud. Some lenders have two distinct habits, say small Midwest multifamily acquisitions and large coastal industrial refinances. A mixture with two components can capture both, and a standard test (BIC) decides whether the data really supports two or whether one is enough.
 
----
+How much I trusted a lender depended on how much history they had:
 
-## Stage 2 — Learning Each Lender's Territory (GMM)
+- **Under 50 deals:** no model. There isn't enough data to draw a reliable territory.
+- **50 to 399 deals:** a single cluster.
+- **400 or more:** up to two clusters.
 
-### The Approach
+That left 887 lenders with a model, 80 of them with two clusters. The other 5,452 (86%) fell below the bar. That's the long tail again, and it became the model's biggest limitation.
 
-Once every deal has a 39-dimensional vector representation, we fit one Gaussian Mixture Model per lender on their historical deals. The GMM learns the shape and density of each lender's deal cloud in this space.
+Scoring a new deal is then simple. Turn it into its 39 numbers and ask every lender's model how well it fits their territory. One catch: raw fit scores can't be compared across lenders. A tight specialist and a broad national platform produce numbers on completely different scales. So I convert each score into a percentile against the lender's own past deals. A fit of 85 means "this deal fits better than 85% of the deals this lender has actually funded." Every score also comes with a confidence value based on how much data sits behind that lender's model.
 
-**Deal vector construction (39 dimensions):**
+## Does it hold up over time?
 
-```
-State embedding     12 dims  ← Item2Vec lookup for STATE_{state}
-Asset embedding     12 dims  ← Item2Vec lookup for PROPERTY_{asset}
-Purpose embedding   12 dims  ← Item2Vec lookup for PURPOSE_{bucket}
-                              (zeros if purpose is unknown/suppressed)
-Log loan amount      1 dim   ← scaled
-Loan term            1 dim   ← imputed + scaled
-Spread over UST      1 dim   ← scaled
-─────────────────────────────
-Total               39 dims
-```
+Markets change. Rates moved a lot between 2023 and 2026, so I wanted to know whether these territories stay put. For each of 13 quarters from 2023 to early 2026, I trained on everything before the quarter plus 65% of that quarter's deals, then tested on the remaining 35%.
 
-The three categorical dimensions are **concatenated**, not mean-pooled. This is important — mean pooling collapses all three signals into one 12-dimensional vector, losing the ability for the GMM to learn that state dimensions behave differently from asset dimensions. Concatenation preserves this structure.
+![Quarterly validation from 2023Q1 to 2026Q1: the share of lenders whose held-out deals fit their own territory stays between 87% and 99% each quarter, well above the 70% target](../../assets/item2vec-gmm/quarterly-drift.png)
 
-### Why GMM
+The red line is the share of lenders whose held-out deals fit their own territory better than random market deals. My target was 70%. Across 3,061 lender-quarters it came to 92.75%, and it never left the 87–99% band, through very different rate environments.
 
-A GMM fits a mixture of Gaussians to the deal cloud. This captures lenders with multiple distinct deal profiles — a lender who does small multifamily acquisitions in midwest states and large industrial refinances in coastal states will have two distinct clusters, and a k=2 GMM captures both modes. BIC automatically selects the right number of components per lender, penalizing complexity so k=2 only wins if the data genuinely supports two clusters.
+## The real test: predicting next year's deals
 
-We use diagonal covariance throughout. A full covariance matrix in 39 dimensions requires estimating ~760 parameters per component — most lenders don't have enough deals to support this reliably. Diagonal covariance needs only 39 parameters per component.
+The test I cared about most was a backtest. I trained a fresh set of models only on data from before March 2025, then asked them to rank lenders for the 35,893 deals that happened between March 2025 and March 2026.
 
-### Lender Tiers
+The first finding was humbling. For 39% of those deals, the lender who actually funded it had fewer than 50 historical deals, so it had no model and could never be ranked. That's a hard ceiling set by the data, before the model even gets a vote.
 
-| Deals | Treatment | Rationale |
-| --- | --- | --- |
-| < 50 | Cold-start, no GMM | Insufficient data for reliable density estimation |
-| 50–399 | GMM, k_max=1 | Single Gaussian — one deal profile |
-| 400+ | GMM, k_max=2 | BIC selects between k=1 and k=2 |
+For the other 21,927 deals, the model ranked 735 lenders, and I checked where the real funder landed:
 
-### Production Fitting Results
-
-| Metric | Value |
-| --- | --- |
-| Lenders with GMM | **887** (14%) |
-| Cold-start lenders | 5,452 (86%) |
-| k=1 lenders | 807 |
-| k=2 lenders | 80 |
-| Median deals (fitted) | 104 |
-| Max deals | 2,952 |
-
-The 86% cold-start rate directly reflects the long-tail distribution identified in the audit. The 887 fitted lenders represent the most active market participants and account for the majority of deal volume.
-
-### Scoring Mechanism
-
-For any incoming deal, scoring works in three steps:
-
-**Step 1 — Vectorize.** Convert the deal to a 39-dimensional vector using the same embedding lookups and scaler.
-
-**Step 2 — Raw log-likelihood.** Pass the vector through every lender's GMM. Higher log-likelihood means the deal falls more densely inside that lender's historical deal cloud.
-
-**Step 3 — Percentile normalization.** Convert raw log-likelihood to a percentile rank relative to that lender's own historical deal scores:
-
-```
-fit_percentile = 85 means:
-  This deal scores higher than 85% of deals
-  this lender has historically funded
-```
-
-This normalization is essential — raw log-likelihoods are not comparable across lenders. A tight specialist GMM assigns very different absolute values than a broad national platform GMM. Percentile rank makes scores comparable across all lenders.
-
-A **confidence score** accompanies every fit_percentile, derived from deals per GMM component via a sigmoid function. A lender with exactly 50 deals gets confidence=50 (treat with caution). A lender with 2,000 deals gets confidence≈100.
-
-### Quarterly Validation (35/65 Temporal Split)
-
-We validated GMMs across 13 quarters from 2023Q1 to 2026Q1. For each quarter, GMMs were trained on all pre-quarter data plus 65% of that quarter's deals per lender, then tested on the held-out 35%.
-
-![Quarterly drift chart: median separation and share of positive lenders across 13 quarters, 2023Q1 to 2026Q1](../../assets/item2vec-gmm/quarterly-drift.png)
-
-| Metric | Result |
-| --- | --- |
-| Total lender-quarter observations | 3,061 |
-| **Overall pct positive** | **92.75%** |
-| Overall median separation | 34.0 log-likelihood units |
-| Target threshold | 70% |
-
-The pct_positive line (red) is stable between 87% and 99% across all 13 quarters, including different interest rate regimes and market conditions. No meaningful drift detected across three years.
-
-**Bucket analysis:**
-
-| Train deals | Lender-quarters | Median sep | Pct positive |
+| How high the real funder ranked | Model | Random guess | Lift |
 | --- | --- | --- | --- |
-| 50–99 | 1,013 | 44.95 | 94.6% |
-| 100–399 | 1,718 | 27.46 | 92.4% |
-| 400+ | 330 | 41.44 | 88.8% |
+| #1 | 3.6% | 0.1% | 26.5× |
+| Top 10 | 18.2% | 1.4% | 13.4× |
+| Top 20 | 30.2% | 2.7% | 11.1× |
+| Top 50 | 53.9% | 6.8% | 7.9× |
 
-Smaller specialist lenders show higher separation — their tight, focused mandates are easy to distinguish from random market deals. Larger lenders have broader mandates and show slightly lower separation, which is expected.
+![Backtest results: where the actual funder ranked, and how the share of deals with the funder in the top K grows with K, far above random](../../assets/item2vec-gmm/backtest-rank-recall.png)
 
----
+On their own, those numbers can look modest. Getting the exact lender in the top ten 18% of the time doesn't sound like much. But remember what the history records: which lender the broker happened to call, not every lender who would have funded the deal. If the model ranks an equally good lender first and the historical funder second, it gets marked down for a recommendation that may well be better. The fairer measure is lift over chance, and the model beats random by 8 to 67 times, without ever being shown a labeled example.
 
-## Stage 3 — Backtest
+The detail shows where it works best:
 
-We trained a separate set of GMMs on data before March 2025 and evaluated on 35,893 deals from March 2025 to March 2026.
+- **Big, active lenders are where it shines.** For lenders with 400+ training deals, the real funder made the top 20 61% of the time, with a median rank of 15. These are also the lenders that matter most commercially.
+- **Smaller, distinctive markets are easier.** In Alaska the real funder made the top ten 73% of the time, with a median rank of 3. In California and Texas it was 11% and 10%. Those markets have dozens of lenders with near-identical appetites, and picking the one a broker actually called from a crowd of lookalikes is genuinely hard. That's market competition, not a bug.
 
-### Coverage
+## What I'd do next
 
-| Metric | Value |
-| --- | --- |
-| Test deals total | 35,893 |
-| Actual funder in registry | 21,927 (61.1%) |
-| Cold-start miss (structural) | 13,966 (38.9%) |
-| Unique lenders evaluable | 530 |
+The model does what I set out to do. From raw transaction history it learns a coherent picture of the market, it stays stable across three years of changing conditions, and it surfaces real candidates far better than chance. It has clear gaps too:
 
-39% of test deals are structurally unrankable because the actual funder had fewer than 50 historical deals. This is a hard ceiling on achievable recall imposed by the data distribution, not a model failure.
+- **The long tail.** 86% of lenders have no model. The next step is a fallback that gives these lenders a market-level prior, so they can still be ranked.
+- **Real feedback.** History only shows funded deals, never the ones a lender turned down, so the model learns what lenders have done, not what they would refuse. Tracking how lenders actually respond to recommendations would give it a true signal to calibrate against.
+- **Explanations.** A broker will trust "fit 85" more if they can see why: the state, the asset type, the loan size. Breaking each score into those pieces is the next interpretability step.
+- **Expert review.** I'd like people who know these lenders to look over the top recommendations and say whether they make sense.
 
-### Ranking Performance
-
-For the 21,927 evaluable deals, scored against 735 lenders in the backtest registry:
-
-| Metric | Model | Random baseline | Lift |
-| --- | --- | --- | --- |
-| Recall@1 | 3.6% | 0.1% | **26.5x** |
-| Recall@5 | 10.4% | 0.7% | **15.3x** |
-| Recall@10 | 18.2% | 1.4% | **13.4x** |
-| Recall@20 | 30.2% | 2.7% | **11.1x** |
-| Recall@50 | 53.9% | 6.8% | **7.9x** |
-| MRR | 0.0906 | 0.0014 | **66.6x** |
-
-The random baseline is K / 735 lenders. The model beats random by 8–67x. This is real signal from an entirely unsupervised model with no labeled training data.
-
-![Backtest charts: distribution of the actual funder's rank, and cumulative Recall@K for the model versus random](../../assets/item2vec-gmm/backtest-rank-recall.png)
-
-### A Note on Recall as a Metric
-
-Recall absolute numbers appear modest but must be interpreted carefully. CRE deal flow is relationship-driven — the historical record shows which lender a broker happened to call, not which lenders would have funded the deal if approached. A model that ranks an equally qualified lender at position 2 instead of the historically called lender at position 1 gets penalized even if its recommendation is superior.
-
-The lift over random (8–67x) is the more meaningful number. Any lift above 1x means the model is doing real work beyond chance.
-
-### Breakdown by Lender Size
-
-| Train deals | Recall@10 | Recall@20 | Median rank | MRR |
-| --- | --- | --- | --- | --- |
-| 50–99 | 19.7% | 30.9% | 43 | 0.081 |
-| 100–399 | 10.2% | 17.6% | 63 | 0.041 |
-| **400+** | **36.4%** | **60.7%** | **15** | **0.226** |
-
-Large lenders perform dramatically better. More training data means a better-fitted GMM. The model is most reliable for the most active market participants, which is also where it matters most commercially.
-
-### Breakdown by Asset Type
-
-| Asset type | Deals | Recall@10 | Recall@20 | MRR |
-| --- | --- | --- | --- | --- |
-| residential_investment | 17 | 52.9% | 58.8% | 0.491 |
-| agricultural_rural | 526 | 30.6% | 46.8% | 0.106 |
-| mixed_use | 226 | 28.3% | 34.5% | 0.175 |
-| multifamily | 10,203 | 18.8% | 31.9% | 0.111 |
-| industrial | 2,350 | 18.0% | 29.2% | 0.073 |
-| retail | 5,283 | 15.1% | 26.0% | 0.065 |
-| self_storage | 152 | 15.1% | 18.4% | 0.044 |
-
-### Breakdown by Geography
-
-**Best performing states (Recall@10):**
-
-| State | Deals | Recall@10 | Median rank |
-| --- | --- | --- | --- |
-| Alaska | 70 | 72.9% | 3 |
-| Utah | 315 | 51.7% | 10 |
-| South Carolina | 576 | 47.6% | 13 |
-| Nebraska | 120 | 35.8% | 19.5 |
-| Idaho | 147 | 34.0% | 28 |
-
-**Worst performing states (Recall@10):**
-
-| State | Deals | Recall@10 | Median rank |
-| --- | --- | --- | --- |
-| California | 3,096 | 11.3% | 60 |
-| Texas | 2,522 | 9.6% | 53 |
-| Ohio | 603 | 9.3% | 62 |
-
-Large markets like California and Texas have many lenders with overlapping mandates. When dozens of lenders look similar in embedding space, picking the actual historical funder from near-identical alternatives is hard. This is not a model failure — it reflects genuine market competition dynamics. Smaller, more distinctive markets have fewer active lenders, making the ranking task easier.
-
-### Score Gap Analysis
-
-![Histogram of the score gap between the actual funder and the rank-1 lender](../../assets/item2vec-gmm/score-gap.png)
-
-```
-% deals where actual funder IS rank 1:  3.6%
-Median score gap (when not rank 1):    -79.24 log-likelihood units
-```
-
-When the actual funder is not ranked first, the model assigns them a substantially lower score than the top-ranked lender. This large gap confirms the model has real discriminative power — it's not making close calls that happen to go wrong, it is genuinely uncertain about these deals, which often reflects true market ambiguity (multiple qualified lenders, relationship-driven selection).
-
----
-
-## Honest Summary
-
-### What the Model Does Well
-
-- Learns coherent market structure from 10 years of transaction history
-- Characterizes active lenders' mandates accurately — validated at 92.75% across 13 quarters
-- Beats random ranking by 8–67x on held-out future deals
-- Performs exceptionally well for large, active lenders (Recall@20 = 61% for 400+ deal lenders)
-- Stable across three years of market conditions including rate cycles and credit regime changes
-
-### Current Limitations
-
-- No GMM for 86% of lenders — cold-start is the primary gap
-- Struggles in large competitive markets where many lenders have overlapping mandates (CA, TX)
-- Recall is an imperfect metric here — model may surface better-fit lenders than the historical funder
-- No rejected deal data — model learns funded deal distribution, not the accept/reject decision boundary
-
-### What Comes Next
-
-| Priority | Work |
-| --- | --- |
-| 1 | Cold-start fallback — market-level prior GMM for lenders below threshold |
-| 2 | Live feedback loop — lender response rates as ground truth calibration signal |
-| 3 | Interpretability layer — decompose fit_percentile into per-dimension contributions |
-| 4 | Mandate coherence audit — domain expert review of high-scoring recommendations |
-
----
-
-## Key Numbers at a Glance
-
-| Metric | Value |
-| --- | --- |
-| Training deals | 198,955 |
-| Unique lenders | 6,339 |
-| Embedding dimensions | 12 |
-| Deal vector dimensions | 39 |
-| Lenders with GMM | 887 |
-| Cold-start lenders | 5,452 |
-| Embedding reconstruction pct_positive | 98.14% |
-| GMM quarterly validation pct_positive | 92.75% |
-| Backtest Recall@10 | 18.2% |
-| Backtest Recall@20 | 30.2% |
-| Backtest MRR | 0.0906 |
-| Lift over random (MRR) | 66.6x |
+The part I enjoyed most was watching the market's structure appear on its own. Nobody told the model about the Northeast corridor or agency housing products. It found them in ten years of deals.
