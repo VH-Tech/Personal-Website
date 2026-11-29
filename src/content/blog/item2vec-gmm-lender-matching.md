@@ -67,6 +67,14 @@ SUPPLEMENTAL → student, affordable, seniors   (agency products)
 
 Nobody told the model any of this. It worked out the Northeast lending corridor, and that supplemental loans go with agency-style housing, purely from who funded what.
 
+It's easier to see on a map. Here every state is shaded by how close it sits to New York in the embedding space:
+
+![Map of the US with each state shaded by its similarity to New York in the embedding space: New Jersey is closest at 0.76, followed by Pennsylvania and Ohio at 0.42, while Iowa, Arkansas and the Plains states are the least similar. A side panel lists the closest non-state tags, led by mixed use, co-op housing and office](../../assets/item2vec-gmm/ny-similarity-map.png)
+
+*Similarity of every state to New York in the embedding space (1.0 is New York itself). The panel on the right lists the property types and loan purposes closest to New York.*
+
+New Jersey is right next to it, Pennsylvania and Ohio follow, and the farm states of the Plains sit at the opposite end. The side panel is just as telling: the property types closest to New York are mixed use, co-op housing and office, which is about as New York a list as you could ask for.
+
 I also wanted proof that lenders really occupy distinct regions of this space. For 2,264 lenders, I fit a model on 80% of their deals and checked whether their other 20% looked more like them than random deals from the market. For 98% of lenders, it did.
 
 ## Step two: drawing each lender's territory
