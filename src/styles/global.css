@@ -14,6 +14,7 @@
 /* ---------- Base ---------- */
 :root {
 	color-scheme: dark;
+	scroll-padding-top: 5rem;
 }
 *,
 *::before,

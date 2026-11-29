@@ -3,8 +3,8 @@ import { SITE_TITLE } from '../consts';
 import HeaderLink from './HeaderLink.astro';
 ---
 
-<header class="page">
-	<nav>
+<header class="site-header">
+	<nav class="page">
 		<a class="brand" href="/">{SITE_TITLE}</a>
 		<div class="links">
 			<HeaderLink href="/projects">Projects</HeaderLink>
@@ -15,11 +15,21 @@ import HeaderLink from './HeaderLink.astro';
 	</nav>
 </header>
 <style>
+	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 10;
+		background: color-mix(in srgb, var(--bg) 88%, transparent);
+		-webkit-backdrop-filter: blur(10px);
+		backdrop-filter: blur(10px);
+		border-bottom: 1px solid var(--line);
+	}
 	nav {
 		display: flex;
 		align-items: baseline;
 		justify-content: space-between;
-		padding: 1.75rem 0 0;
+		padding-top: 1rem;
+		padding-bottom: 1rem;
 	}
 	.brand {
 		color: var(--heading);
@@ -31,5 +41,10 @@ import HeaderLink from './HeaderLink.astro';
 		display: flex;
 		gap: 1.5rem;
 		font-size: 0.9em;
+	}
+	@media (max-width: 420px) {
+		.links {
+			gap: 1rem;
+		}
 	}
 </style>
