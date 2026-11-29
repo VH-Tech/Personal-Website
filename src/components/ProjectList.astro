@@ -1,0 +1,76 @@
+---
+import { projects } from '../data/projects';
+---
+
+<ul class="projects">
+	{
+		projects.map((p) => (
+			<li>
+				<span class="year">{p.year}</span>
+				<div>
+					<h3>{p.post ? <a href={p.post}>{p.title}</a> : p.title}</h3>
+					<p>{p.description}</p>
+					{p.url && (
+						<a class="site" href={p.url} rel="noopener">
+							{p.url.replace('https://', '')}
+						</a>
+					)}
+				</div>
+			</li>
+		))
+	}
+</ul>
+<style>
+	.projects {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+	.projects li {
+		display: grid;
+		grid-template-columns: 7.5rem 1fr;
+		gap: 1rem;
+		margin: 0;
+		padding: 1rem 0;
+		border-top: 1px solid var(--line);
+	}
+	.projects li:last-child {
+		border-bottom: 1px solid var(--line);
+	}
+	.year {
+		color: var(--muted);
+		font-size: 0.85em;
+		line-height: 2.4;
+		font-variant-numeric: tabular-nums;
+	}
+	h3 {
+		margin: 0 0 0.25em;
+		font-size: 1.1rem;
+		letter-spacing: -0.01em;
+	}
+	h3 a {
+		color: var(--heading);
+		text-decoration: none;
+	}
+	h3 a:hover {
+		color: var(--accent);
+	}
+	p {
+		margin: 0 0 0.4em;
+		color: var(--muted);
+		font-size: 0.95em;
+		line-height: 1.6;
+	}
+	.site {
+		font-size: 0.85em;
+	}
+	@media (max-width: 600px) {
+		.projects li {
+			grid-template-columns: 1fr;
+			gap: 0;
+		}
+		.year {
+			line-height: 1.6;
+		}
+	}
+</style>
