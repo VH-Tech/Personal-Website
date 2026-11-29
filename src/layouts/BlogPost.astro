@@ -46,3 +46,16 @@ const { title, description, pubDate, updatedDate } = Astro.props;
 		font-size: 0.85em;
 	}
 </style>
+<style is:global>
+	article table {
+		display: block;
+		overflow-x: auto;
+		font-size: 0.88em;
+		margin: 0 0 1.6em;
+	}
+	article th {
+		color: var(--heading);
+		font-weight: 600;
+		white-space: nowrap;
+	}
+</style>
