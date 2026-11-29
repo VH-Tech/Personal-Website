@@ -5,7 +5,7 @@ import illustration from '../assets/vatsal-ink.png';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
-import PostList from '../components/PostList.astro';
+import GroupedPosts from '../components/GroupedPosts.astro';
 import ProjectList from '../components/ProjectList.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 
@@ -41,7 +41,7 @@ const posts = (await getCollection('blog')).sort(
 			<h2>Projects</h2>
 			<ProjectList />
 			<h2 class="writing">Writing</h2>
-			<PostList posts={posts} />
+			<GroupedPosts posts={posts} />
 		</main>
 		<Footer />
 	</body>

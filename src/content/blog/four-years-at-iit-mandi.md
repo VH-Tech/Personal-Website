@@ -2,6 +2,7 @@
 title: 'Pertaining to 4 years at IIT Mandi'
 description: 'Convocation photos never arrived.. so here we are.'
 pubDate: 'Feb 1 2026'
+category: 'life'
 ---
 
 *Originally published on [Substack](https://vatsalhariramani.substack.com/p/pertaining-to-4-years-at-iit-mandi).*

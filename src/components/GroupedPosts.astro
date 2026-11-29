@@ -1,0 +1,37 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { CATEGORIES } from '../consts';
+import PostList from './PostList.astro';
+
+interface Props {
+	posts: CollectionEntry<'blog'>[];
+	/** Heading level for the section titles. */
+	level?: 'h2' | 'h3';
+}
+const { posts, level = 'h3' } = Astro.props;
+const Heading = level;
+const groups = CATEGORIES.map((c) => ({
+	...c,
+	posts: posts.filter((p) => p.data.category === c.id),
+})).filter((g) => g.posts.length > 0);
+---
+
+{
+	groups.map((g) => (
+		<section class="group" id={g.id}>
+			<Heading class="group-title">{g.label}</Heading>
+			<PostList posts={g.posts} />
+		</section>
+	))
+}
+
+<style>
+	.group + .group {
+		margin-top: 2.5rem;
+	}
+	.group-title {
+		font-size: 1.05rem;
+		letter-spacing: -0.01em;
+		margin: 0 0 0.6rem;
+	}
+</style>

@@ -2,6 +2,7 @@
 title: 'Can computers think?'
 description: 'Do large reasoning models really think before they speak? Turing, Searle, Harnad and LeCun on the gap between computing and understanding.'
 pubDate: 'Aug 16 2026'
+category: 'life'
 ---
 
 *Originally published on [LinkedIn](https://www.linkedin.com/pulse/can-computers-think-vatsal-hariramani-ect9c/).*

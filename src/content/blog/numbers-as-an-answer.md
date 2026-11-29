@@ -2,6 +2,7 @@
 title: 'Numbers as an answer to life/universe'
 description: 'Why I keep score of everything, from my bench press to the countries I have visited, and the game I am playing with it.'
 pubDate: 'Apr 20 2026'
+category: 'life'
 ---
 
 *Originally published on [Substack](https://vatsalhariramani.substack.com/p/numbers-as-an-answer-to-lifeuniverse).*
