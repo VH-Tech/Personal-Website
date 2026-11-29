@@ -11,6 +11,13 @@ export interface Project {
 // Newest first.
 export const projects: Project[] = [
 	{
+		title: 'Sphota',
+		year: '2026',
+		description:
+			'A 240M-parameter non-causal language model that reads its whole input at once instead of token by token. Adapted into a System One model, it makes fast, typed decisions on a CPU.',
+		post: '/blog/sphota-system-one/',
+	},
+	{
 		title: 'Lender matchmaking at CapMatch',
 		year: '2026',
 		description:
