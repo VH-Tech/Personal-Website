@@ -8,7 +8,15 @@ Financing a commercial real estate deal comes down to finding the right lender. 
 
 At CapMatch I set out to build a model that finds those lenders. Give it an incoming deal, and it ranks every lender by how well the deal fits what they have historically funded. The point isn't to predict who the broker will call. It's to show them who they *should* call.
 
-There was one big constraint: no labels. Nobody had sat down and written out each lender's mandate. What I had was ten years of transactions, March 2016 to March 2026, recording which lender funded which deal. Everything the model knows, it had to learn from that.
+There were two constraints from the start. The first was that I had no labels. Nobody had sat down and written out each lender's mandate. What I had was ten years of transactions, March 2016 to March 2026, recording which lender funded which deal. Everything the model knows, it had to learn from that.
+
+The second was that the model had to stay interpretable at every step. A broker deciding who to call, or a lender being pitched a deal, won't act on a score they can't question. If the model says a lender is a good fit, someone has to be able to ask why and get an answer in the language of the deal: the state, the property type, the loan size. That ruled out deep learning. A deep network might have squeezed out a bit more accuracy, but its reasoning is spread across millions of weights that nobody can read. So I built from parts I could open up and check. The only neural piece is a small, shallow embedding model whose output I could inspect directly, and everything that actually ranks lenders is a simple statistical model whose parameters say something concrete about each lender.
+
+## There is no perfect match
+
+Before building anything, it helps to be honest about what's possible. A lender's mandate isn't a strict set of rules. It's closer to a loose habit. Lenders stretch outside their usual territory for a strong sponsor or an existing relationship, pass on deals squarely inside it when their capital is tied up, and shift their appetite as rates and markets move. Most deals could be funded by several lenders, and which one actually funds it often comes down to who the broker called first.
+
+So there's no single right answer to find, and no algorithm will ever match every deal to its lender perfectly. The realistic goal is a good shortlist: put the lenders most likely to say yes near the top and let the broker take it from there. That shaped the design. Instead of drawing hard boundaries around each lender, I modeled their territory as a cloud that's dense in the middle and thins out toward the edges, which suits mandates that are fuzzy to begin with. It also changes how to read the results later on.
 
 ## What ten years of deals look like
 
@@ -93,7 +101,7 @@ For the other 21,927 deals, the model ranked 735 lenders, and I checked where th
 
 ![Backtest results: where the actual funder ranked, and how the share of deals with the funder in the top K grows with K, far above random](../../assets/item2vec-gmm/backtest-rank-recall.png)
 
-On their own, those numbers can look modest. Getting the exact lender in the top ten 18% of the time doesn't sound like much. But remember what the history records: which lender the broker happened to call, not every lender who would have funded the deal. If the model ranks an equally good lender first and the historical funder second, it gets marked down for a recommendation that may well be better. The fairer measure is lift over chance, and the model beats random by 8 to 67 times, without ever being shown a labeled example.
+On their own, those numbers can look modest. Getting the exact lender in the top ten 18% of the time doesn't sound like much. This is where the imperfect fit of mandates shows up. The history records which lender the broker happened to call, not every lender who would have funded the deal. If the model ranks an equally good lender first and the historical funder second, it gets marked down for a recommendation that may well be better. The fairer measure is lift over chance, and the model beats random by 8 to 67 times, without ever being shown a labeled example.
 
 The detail shows where it works best:
 
