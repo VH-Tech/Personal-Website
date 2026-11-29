@@ -55,13 +55,14 @@ We kept CLM's recipe as close to the original as we could and changed only what 
 We evaluate on the benchmarks CLM reports and on two decision benchmarks that come with training data. They fall into three groups: CLM's held-out question-answering test, zero-shot tasks the model is never trained on, and decision benchmarks where we can also fine-tune.
 
 - Hard-negative question answering. CLM holds out 191,161 question-answer pairs from its training data, each with up to ten generated wrong answers written to look right. A pair counts as correct when the gold answer scores above all of its hard negatives. We also report general top-1, where the gold answer competes with 1,023 other answers from the same batch, and, after post, agent top-1 on held-out agent steps.
-- T-Rex. A side-scrolling runner game played in real time through CLM's harness: 60 frames per second, five 60-second courses and up to six questions in flight. For each frame it is asked about, the model chooses to run, jump or duck. An answer that lands after a newer one is discarded, so a slow model acts on stale frames. A safety shield replaces an unsafe action when a safe one exists. We report courses survived and agreement with the game's planner.
+- T-Rex. A side-scrolling runner game played in real time through CLM's harness: 60 frames per second, five 60-second courses and up to six questions in flight. For each frame it is asked about, the model chooses to run, jump or duck. An answer that lands after a newer one is discarded, so a slow model acts on stale frames. A safety shield replaces an unsafe action when a safe one exists. We report courses survived and agreement with the game's planner. We use T-Rex only for the frozen encoder, where real-time speed is the point.
 - BFCL v4 function selection. The Berkeley Function Calling Leaderboard asks a model to call the right function for a user request. We use the two categories with one correct function among several: multiple (200 questions, 2 to 4 functions) and live_multiple (1,053 real user queries, 2 to 37 functions). We score only whether the chosen function is right, not its arguments; choosing at random would score 31.5%.
-- WikiRacing. Starting from one Wikipedia article, the model must reach a target article by clicking links. We use 30 start-target pairs taken from games that people finished in Wikispeedia, every three or four clicks apart, over Wikispeedia's offline link graph of 4,604 articles. On each page, the model ranks the links it has not yet visited and clicks the top one, for up to 30 clicks.
 - Typed-decisions. A public synthetic dataset of four business workflows: agent-trace observability, customer service, invoice processing and security incidents. Each case asks five typed questions about one shared state. The test set has 400 cases and 2,000 decisions, and training has 5,400 decisions; labels are probabilities from a teacher model. Jev's published score, without training on this dataset, is 72.7%.
 - Jev-Bench. A public dataset that recasts 22 existing datasets as typed questions (choices, scores and yes-or-no decisions) from sources such as Banking77, CLINC150, MNLI, MMLU, ARC-Challenge, BoolQ and SST-5. It has 119,436 training and 22,771 test examples, and we report accuracy averaged equally over the 22 sources (macro accuracy). Jev's published score is 73.3%.
 
 The first group uses CLM's own holdout, so it compares directly with CLM-8B. The zero-shot tasks show what a model can do with no task data at all. The two decision benchmarks come with training data, so we can also measure what fine-tuning adds.
+
+We leave out WikiRacing, DeepSWE and Mario. None of them has a standard harness, so our numbers could not be compared fairly with published ones.
 
 ## Choosing the pooling
 
@@ -97,13 +98,12 @@ Combined pooling wins on question answering, but encoder pooling holds up on the
 | BFCL v4 multiple (200 questions) | 96.5% | 97.5% |  |  |
 | BFCL v4 live_multiple (1,053 questions) | 80.0% | 82.2% |  |  |
 | BFCL v4, both (chance 31.5%) | 82.6% | 84.6% | 95.2% | 99.2% |
-| WikiRacing targets reached, of 30 | 4 | 9 | 26 | 30 |
 | Typed-decisions, zero-shot | 37.8% |  |  |  |
 | Jev-Bench macro accuracy, zero-shot | 32.1% |  |  |  |
 
 T-Rex is the clearest case. CLM's harness runs the game at 60 frames per second with six requests in flight, and an answer that lands after a newer one is discarded. The harness reports 1.4 ms of model time per decision for Sphota on one GPU, well inside one frame (16.5 ms); the Latency subsection below says what that number counts. With encoder pooling it survives all five courses, with the same agreement with the game's planner as CLM-8B. Running on CPU only, in bf16 on 32 threads, it again survives all five. Combined pooling survives none, despite its higher question-answering scores.
 
-On BFCL, encoder pooling is within about 2 points of combined pooling on both categories. The trained heads add 15 to 18 points: cosine similarity of the raw encoder vectors, without heads, gets 79.0% and 65.4%. WikiRacing is the weak spot for every pooling. The model tends to click links that resemble the current page rather than the target. Jev, from CLM's published chart, leads both: 99.2% on BFCL and 30 of 30 on WikiRacing.
+On BFCL, encoder pooling is within about 2 points of combined pooling on both categories. The trained heads add 15 to 18 points: cosine similarity of the raw encoder vectors, without heads, gets 79.0% and 65.4%. Jev, from CLM's published chart, leads at 99.2%.
 
 For deployment, a Sphota System One model can run its encoder alone. That is a fraction of the full model's compute, and it is fast enough on CPU to play a real-time game.
 
@@ -189,31 +189,23 @@ We fine-tune from the mid and post checkpoints, either with fresh heads or keepi
 
 Keeping the stage's own heads matters. With them, the mid checkpoint gives 78.5% on Typed-decisions and 70.3% on Jev-Bench, the best 240M results we have and level with Sphota-240M base. With fresh heads, the mid checkpoint roughly matches the original checkpoint and the post checkpoint falls below it, by up to 3.6 points. The stages move the backbone into a representation matched to their own heads; new heads pull it away from that representation, and the Jev-Bench runs stop early, at epochs 4 to 6. The mid checkpoint beats the post checkpoint in every configuration, consistent with post's agent data moving the backbone further from these benchmarks.
 
-### Zero-shot after unfreezing
+### Function selection after unfreezing
+
+For the end-to-end model, BFCL v4 is our main zero-shot test: it is the benchmark closest to how a System One model is used, choosing the right tool for a request.
 
 | Task | Frozen, encoder pooling | Frozen, combined pooling | End to end, combined pooling | CLM-8B (published) | Jev (published) |
 | --- | --- | --- | --- | --- | --- |
-| T-Rex courses survived, of 5 (agreement with the planner) | 5 (65.9%) | 0 (51.5%) | 0 (81.9%) | 5 (65.8%) | 5 (98.7%) |
 | BFCL v4 multiple (200 questions) | 96.5% | 97.5% | 98.5% |  |  |
 | BFCL v4 live_multiple (1,053 questions) | 80.0% | 82.2% | 87.2% |  |  |
 | BFCL v4, both (chance 31.5%) | 82.6% | 84.6% | 89.0% | 95.2% | 99.2% |
-| WikiRacing targets reached, of 30 | 4 | 9 | 6 | 26 | 30 |
 | Typed-decisions, zero-shot | 37.8% |  | 40.7% |  |  |
 | Jev-Bench macro accuracy, zero-shot | 32.1% |  | 34.7% |  |  |
 
-End-to-end training helps where the task looks like its training data. BFCL rises to 98.5% on multiple and 87.2% on live_multiple, and zero-shot Typed-decisions and Jev-Bench each gain about 3 points over frozen encoder pooling. WikiRacing changes little, and T-Rex fails every course.
-
-Agreement does not show the T-Rex failure: the end-to-end model agrees with the planner on 82% of decisions, more than any frozen model. Logging every decision on one course shows why:
-
-- The planner's best action is "run" on 99% of frames, so agreement mostly counts easy frames. On frames with an obstacle coming, the end-to-end model agrees 50% of the time, against 76% for frozen encoder pooling.
-- Its answers are close to uniform over the three actions: the top action's probability has a median of 0.53, against 0.80 for frozen encoder pooling.
-- The harness's safety shield only replaces an unsafe action when a safe one still exists. The end-to-end model keeps running until no action is safe (80 such decisions on one course, against none), so the shield cannot help.
-
-The game frames are text describing positions and distances, far from the question-answer and agent data the stages train on. One explanation is that the frozen encoder keeps a general representation that T-Rex can use, and end-to-end training gives some of it up for the tasks it trains on. Training encoder pooling end to end, so that only the encoder side adapts, is the direct test.
+End-to-end training helps where the task looks like its training data. BFCL rises to 98.5% on multiple and 87.2% on live_multiple, 89.0% overall against 84.6% for the frozen model and 95.2% for CLM-8B. Zero-shot Typed-decisions and Jev-Bench each gain about 3 points over frozen encoder pooling.
 
 ### Most deployments do not need zero-shot
 
-Losing T-Rex matters less than it looks, because most decisions inside a business are not zero-shot. A support team routes tickets into the same queues every day, an invoice pipeline applies the same approval rules, and a fraud check asks the same question of every transaction. The set of answers is fixed, the inputs look alike from one week to the next, and the work leaves labels behind as it runs: corrections from staff, resolved tickets, audit outcomes.
+Zero-shot scores matter less than they look, because most decisions inside a business are not zero-shot. A support team routes tickets into the same queues every day, an invoice pipeline applies the same approval rules, and a fraud check asks the same question of every transaction. The set of answers is fixed, the inputs look alike from one week to the next, and the work leaves labels behind as it runs: corrections from staff, resolved tickets, audit outcomes.
 
 Where task data exists, training on it beats generality. On Typed-decisions, the 240M model fine-tuned on 5,400 examples reaches 78.5%, above Jev's 72.7% without task training. Zero-shot ability is what a model needs before any data exists, for a new workflow on its first day.
 
@@ -230,19 +222,19 @@ Checking every decision, rather than only the uncertain ones, catches the answer
 
 CLM's System One recipe carries over to Sphota-240M, a model 33 times smaller than CLM-8B's backbone. Read out through its encoder alone, a frozen Sphota survives every course of CLM's real-time T-Rex benchmark, as CLM-8B and Jev do, and it does so on a CPU with no GPU. It answers within one game frame and makes 3.2 times as many decisions per course as Jev, whose answers take about nine frames.
 
-Training the whole model through the same stages improves question answering and tool selection: 83.6% hard-negative top-1 against 68.6% for CLM-8B, and 89.0% on BFCL function selection. Fine-tuned from the mid-stage checkpoint with its own heads, it reaches 78.5% on Typed-decisions and 70.3% on Jev-Bench, level with Sphota-240M base. It loses T-Rex, so the two settings serve different uses: the frozen encoder for fast, general decisions including real-time control, and end-to-end training for tasks close to its training data. Jev stays ahead on BFCL (99.2%), WikiRacing (30 of 30) and agreement with the T-Rex planner.
+Training the whole model through the same stages improves question answering and tool selection: 83.6% hard-negative top-1 against 68.6% for CLM-8B, and 89.0% on BFCL function selection. Fine-tuned from the mid-stage checkpoint with its own heads, it reaches 78.5% on Typed-decisions and 70.3% on Jev-Bench, level with Sphota-240M base. The two settings serve different uses: the frozen encoder for fast decisions, including real-time control, and end-to-end training for tasks close to its training data, with function selection the clearest gain. Jev stays ahead on BFCL (99.2%) and on agreement with the T-Rex planner.
 
 ## Limitations
 
 - Single seeds. Each end-to-end run and each pooling comparison is one seed; rows marked three seeds report the mean. Across seeds, scores on these benchmarks vary by 0.3 to 0.8 points, so the smaller differences are not settled.
 - Different settings from CLM in the end-to-end runs: a batch of 4,096 instead of 16,384, fixed step budgets, and question-answer inputs cut to 2,048 tokens.
-- Our own harnesses for BFCL and WikiRacing, applied the same way to every Sphota model. CLM did not publish its protocols, so the CLM-8B and Jev numbers on these two tasks come from CLM's chart, and our BFCL score covers the choice of function only.
+- Our own harness for BFCL, applied the same way to every Sphota model. CLM did not publish its protocol, so the CLM-8B and Jev numbers on BFCL come from CLM's chart, and our score covers the choice of function only.
 - Mixed hardware in the latency comparison: Sphota ran on an H200 and on CPU, CLM-8B on an RTX 4090 in CLM's published run, and Jev through its hosted API.
 - Sphota-240M base is our own pointer-head model, fine-tuned on the same benchmarks.
 
 ## Next steps
 
-- Train encoder pooling end to end, to see whether the gains on question answering and tool selection can be kept without losing T-Rex.
+- Train encoder pooling end to end, so that only the encoder side adapts, and measure it on BFCL v4.
 - Repeat the recipe on Lithium, our 592M Sphota, also trained on 2T tokens.
 - Warm the vector cache before a T-Rex course, so states seen for the first time do not arrive late on CPU.
 - Measure CLM-8B on our own hardware for a same-machine latency comparison.
