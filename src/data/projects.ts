@@ -24,6 +24,7 @@ export const projects: Project[] = [
 		description:
 			'An unsupervised model that ranks commercial real estate lenders for an incoming deal, using Item2Vec embeddings and per-lender Gaussian mixtures learned from 10 years of transactions.',
 		post: '/blog/item2vec-gmm-lender-matching/',
+		url: 'https://capmatch.com',
 	},
 	{
 		title: 'Syncubator',
