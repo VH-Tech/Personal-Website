@@ -73,7 +73,7 @@ It's easier to see on a map. Here every state is shaded by how close it sits to 
 
 *Similarity of every state to New York in the embedding space (1.0 is New York itself). The panel on the right lists the property types and loan purposes closest to New York.*
 
-New Jersey is right next to it, Pennsylvania and Ohio follow, and the farm states of the Plains sit at the opposite end. The side panel is just as telling: the property types closest to New York are mixed use, co-op housing and office, which is about as New York a list as you could ask for.
+New Jersey is right next to it at 0.76, Pennsylvania and Ohio follow, and the farm states of the Plains sit at the opposite end. That New Jersey result is the empirical proof that the approach works. It's well known in the industry that the New York and New Jersey lending markets are closely linked, with many of the same lenders active on both sides of the Hudson. The model was never told that. It recovered the relationship purely from which lenders funded deals where, which is exactly what I needed it to do. The side panel is just as telling: the property types closest to New York are mixed use, co-op housing and office, which is about as New York a list as you could ask for.
 
 I also wanted proof that lenders really occupy distinct regions of this space. For 2,264 lenders, I fit a model on 80% of their deals and checked whether their other 20% looked more like them than random deals from the market. For 98% of lenders, it did.
 
