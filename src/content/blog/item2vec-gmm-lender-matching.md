@@ -127,11 +127,12 @@ The detail shows where it works best:
 
 ## What I'd do next
 
-The model does what I set out to do. From raw transaction history it learns a coherent picture of the market, it stays stable across three years of changing conditions, and it surfaces real candidates far better than chance. It has clear gaps too:
+The model does what I set out to do. From raw transaction history it learns a coherent picture of the market, it stays stable across three years of changing conditions, and it surfaces real candidates far better than chance. A domain expert also reviewed the approach and confirmed that it made sense, which mattered to me as much as any metric: a model that scores well but doesn't match how lending actually works wouldn't be worth much.
 
-- **The long tail.** 86% of lenders have no model. The next step is a fallback that gives these lenders a market-level prior, so they can still be ranked.
-- **Real feedback.** History only shows funded deals, never the ones a lender turned down, so the model learns what lenders have done, not what they would refuse. Tracking how lenders actually respond to recommendations would give it a true signal to calibrate against.
-- **Explanations.** A broker will trust "fit 85" more if they can see why: the state, the asset type, the loan size. Breaking each score into those pieces is the next interpretability step.
-- **Expert review.** I'd like people who know these lenders to look over the top recommendations and say whether they make sense.
+It still has clear gaps. The biggest is the long tail. 86% of lenders have no model of their own, so they can't be ranked at all. The next step is a fallback that gives these lenders a market-level prior, so even a lender with a handful of deals can still show up when a deal fits them.
+
+The second gap is feedback. History only shows funded deals, never the ones a lender turned down, so the model learns what lenders have done, not what they would refuse. Tracking how lenders actually respond to recommendations would give it a true signal to calibrate against.
+
+The third is explanation. The model is interpretable by design, but a broker will trust "fit 85" far more if they can see the reasons spelled out: the state, the asset type, the loan size. Breaking each score into those pieces is the next step toward that.
 
 The part I enjoyed most was watching the market's structure appear on its own. Nobody told the model about the Northeast corridor or agency housing products. It found them in ten years of deals.
