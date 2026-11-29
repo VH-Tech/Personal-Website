@@ -1,10 +1,10 @@
 ---
-title: 'Finding the lender a broker should call'
+title: 'How to build a matchmaking algorithm for real estate financing'
 description: 'How I built a model at CapMatch that ranks commercial real estate lenders for a new deal, learned from nothing but ten years of who funded what.'
 pubDate: 'May 1 2026'
 ---
 
-When a commercial real estate broker has a deal to finance, they pick up the phone and call the lenders they already know. That works, but it means the deal only ever reaches a small circle of relationships. Somewhere out there are lenders who have funded dozens of deals just like it and who never get the call.
+Financing a commercial real estate deal comes down to finding the right lender. There are thousands of them (the data I worked with had 6,339), and each one funds its own slice of the market: certain states, certain property types, certain loan sizes. No broker can keep track of them all, so in practice they call the lenders they already have relationships with. That leaves both sides worse off. A borrower's deal only reaches a small circle of lenders, while lenders who have funded dozens of deals just like it never hear about it. Matching deals to lenders across the whole market, instead of one broker's contact list, is what a matchmaking algorithm is for.
 
 At CapMatch I set out to build a model that finds those lenders. Give it an incoming deal, and it ranks every lender by how well the deal fits what they have historically funded. The point isn't to predict who the broker will call. It's to show them who they *should* call.
 
