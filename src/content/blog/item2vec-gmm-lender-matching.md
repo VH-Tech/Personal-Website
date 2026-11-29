@@ -20,9 +20,18 @@ So there's no single right answer to find, and no algorithm will ever match ever
 
 ## What ten years of deals look like
 
-After cleaning, the history came to 198,955 deals across 6,339 lenders. For each deal I used the state, the asset type (multifamily, industrial, retail and so on), the loan purpose (acquisition, refinance, construction or supplemental), the loan amount, the term, and the interest rate.
+All of the data came from public filings. Ginnie Mae, Freddie Mac and Fannie Mae publish loan-level disclosures, but each in its own format, with its own fields and its own quirks. I built custom pipelines to collect those filings and stitch them into a single, consistent history of which lender funded which deal. After cleaning, that history came to 198,955 deals across 6,339 lenders.
 
-The interest rate needed one change before it was useful. The data only had the raw rate, and raw rates mostly track the overall rate environment rather than the lender. A 4% loan in 2020 and a 7% loan in 2023 can be priced exactly the same way relative to the market at the time. Over ten years that spanned near-zero rates and the fastest hikes in decades, comparing raw rates would have grouped deals by *when* they happened instead of *how* they were priced. So I subtracted the 10-year Treasury yield at the time of each loan to get the spread over Treasury. The spread strips out the market-wide moves and leaves the part that reflects the lender's pricing and the risk they're taking on, which is comparable across all ten years.
+The filings contain hundreds of fields, so before modeling anything I ran a broad signal audit. I catalogued every variable across every table and checked which ones actually told lenders apart. A few patterns kept showing up:
+
+- **Size and pricing carry the most information.** Among the numeric fields, loan size and pricing were consistently the most informative. That makes sense: lenders have loan-size bands they work in and pricing habits they stick to.
+- **Category fields separate lenders even when they don't correlate.** Geography, property type and loan purpose rarely showed strong raw correlations with anything, yet they split lenders into clearly different groups. That's exactly what a mandate looks like: where a lender lends, and what they lend on.
+- **Relative beats raw.** Measures taken against a baseline, like a deal's size compared with its peers or a rate compared with a benchmark, were often more informative than the raw numbers.
+- **A lot of the data is plumbing.** IDs, names and free text are essential for joining records across filings, but they aren't signals. Weighting them directly would also have made the model harder to explain, so they stayed out.
+
+That audit decided the inputs. For each deal I kept the state, the asset type (multifamily, industrial, retail and so on), the loan purpose (acquisition, refinance, construction or supplemental), the loan amount, the term, and the interest rate. Loan amounts span several orders of magnitude, so I used them on a log scale.
+
+The interest rate needed one change before it was useful, and it's the clearest case of relative beating raw. The data only had the raw rate, and raw rates mostly track the overall rate environment rather than the lender. A 4% loan in 2020 and a 7% loan in 2023 can be priced exactly the same way relative to the market at the time. Over ten years that spanned near-zero rates and the fastest hikes in decades, comparing raw rates would have grouped deals by *when* they happened instead of *how* they were priced. So I subtracted the 10-year Treasury yield at the time of each loan to get the spread over Treasury. The spread strips out the market-wide moves and leaves the part that reflects the lender's pricing and the risk they're taking on, which is comparable across all ten years.
 
 The first thing I noticed shaped everything after it. The lender distribution has an extremely long tail. 64% of lenders had fewer than ten deals, while the top 5% accounted for 55% of all transactions. A handful of big platforms do most of the lending, and thousands of small lenders show up only a few times.
 
