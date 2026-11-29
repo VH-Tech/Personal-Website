@@ -1,0 +1,156 @@
+---
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+	headings: MarkdownHeading[];
+	/** 'side' = sticky sidebar on wide screens, 'inline' = collapsible box on narrow screens. */
+	variant: 'side' | 'inline';
+}
+const { headings, variant } = Astro.props;
+const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+{
+	items.length >= 2 &&
+		(variant === 'side' ? (
+			<nav class="toc side" aria-label="Contents">
+				<p class="label">Contents</p>
+				<ol>
+					{items.map((h) => (
+						<li class={`d${h.depth}`}>
+							<a href={`#${h.slug}`} data-slug={h.slug}>
+								{h.text}
+							</a>
+						</li>
+					))}
+				</ol>
+			</nav>
+		) : (
+			<nav class="toc inline" aria-label="Contents">
+				<details>
+					<summary>Contents</summary>
+					<ol>
+						{items.map((h) => (
+							<li class={`d${h.depth}`}>
+								<a href={`#${h.slug}`} data-slug={h.slug}>
+									{h.text}
+								</a>
+							</li>
+						))}
+					</ol>
+				</details>
+			</nav>
+		))
+}
+
+<script>
+	const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a[data-slug]')];
+	const slugs = [...new Set(links.map((a) => a.dataset.slug!))];
+	const targets = slugs
+		.map((s) => document.getElementById(s))
+		.filter((el): el is HTMLElement => !!el);
+	if (targets.length) {
+		const setActive = () => {
+			let current = targets[0];
+			for (const t of targets) {
+				if (t.getBoundingClientRect().top - 120 <= 0) current = t;
+			}
+			links.forEach((a) => a.classList.toggle('active', a.dataset.slug === current.id));
+		};
+		let ticking = false;
+		window.addEventListener(
+			'scroll',
+			() => {
+				if (ticking) return;
+				ticking = true;
+				requestAnimationFrame(() => {
+					setActive();
+					ticking = false;
+				});
+			},
+			{ passive: true },
+		);
+		setActive();
+	}
+</script>
+
+<style>
+	.toc {
+		font-size: 0.85rem;
+		line-height: 1.45;
+	}
+	.label,
+	summary {
+		color: var(--muted);
+		font-weight: 500;
+		margin: 0 0 0.75rem;
+	}
+	ol {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-left: 1px solid var(--line);
+	}
+	li {
+		margin: 0;
+	}
+	a {
+		display: block;
+		padding: 0.3rem 0 0.3rem 0.9rem;
+		margin-left: -1px;
+		border-left: 1px solid transparent;
+		color: var(--muted);
+		text-decoration: none;
+		transition: color 0.15s;
+	}
+	.d3 a {
+		padding-left: 1.8rem;
+		font-size: 0.95em;
+	}
+	a:hover {
+		color: var(--heading);
+	}
+	a.active {
+		color: var(--accent);
+		border-left-color: var(--accent);
+	}
+
+	.side {
+		position: sticky;
+		top: 6rem;
+		max-height: calc(100vh - 8rem);
+		overflow-y: auto;
+	}
+	.inline {
+		display: none;
+		margin: 0 0 2.5rem;
+		padding: 0.9rem 1rem;
+		border: 1px solid var(--line);
+		border-radius: 8px;
+	}
+	summary {
+		margin: 0;
+		cursor: pointer;
+		list-style: none;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	summary::after {
+		content: ' +';
+	}
+	details[open] summary {
+		margin-bottom: 0.75rem;
+	}
+	details[open] summary::after {
+		content: ' –';
+	}
+	@media (max-width: 1099px) {
+		.side {
+			display: none;
+		}
+		.inline {
+			display: block;
+		}
+	}
+</style>

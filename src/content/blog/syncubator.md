@@ -42,20 +42,18 @@ The situation in countries like India is particularly alarming. With a neonatal 
 
 As a Himachal Pradesh-based team, we conducted an extensive field survey across hospitals in the state to evaluate the state of neonatal healthcare infrastructure. Our findings revealed significant gaps in the availability of life-saving equipment for newborns, highlighting an urgent need for innovative solutions.
 
-**Key Findings from the Field:**
-
-**1\. Absence of Neonatal Incubators:**
+### 1. Absence of neonatal incubators
 
 Currently, no government hospital in Himachal Pradesh has neonatal incubators. This critical equipment, essential for providing thermal and respiratory support to premature and critically ill newborns are entirely missing from the state’s healthcare facilities.
 
-**2\. Makeshift Solutions for Neonatal Care:**
+### 2. Makeshift solutions for neonatal care
 
 In the absence of neonatal incubators, healthcare providers are forced to resort to makeshift methods:
 
 - **Plastic Wraps Over Warmers:** Hospitals use plastic wraps over radiant warmers to conserve body heat for newborns. This method, while marginally effective, is far from ideal and does not provide the precise thermal regulation required for premature infants.
 - **Hand-Controlled Ambu Bags:** Instead of oxygen gas cylinders or automated systems for respiratory support, hand-controlled Ambu bags are used to assist newborns in breathing. This manual method is labor-intensive, imprecise, and unsustainable during critical emergencies.
 
-**3\. High Neonatal Mortality Rates and Underreporting:**
+### 3. High neonatal mortality and underreporting
 
 Data obtained through an RTI request revealed 461 neonatal deaths reported in Himachal Pradesh (Population: 7 million) during the year 2023–2024. The district of Lahaul and Spiti reported zero neonatal deaths, which likely points to underreporting rather than an absence of neonatal deaths. These findings suggest that the actual burden of neonatal mortality in the state may be much higher.
 
@@ -122,7 +120,7 @@ For this design we wanted to make it as close as possible to what we expected ou
 
 By this time we had received a grant of Rs. 5 Lakh from CPS Prayas and we were using it to perform experiments, conduct field surveys and build our product.
 
-**Our Approach:**
+### Our approach
 
 1. Before we dived into the technicals we started understanding the problem better. We visited GIMS Noida, AIIMS Bilaspur, Mandi Zonal Hospital, Shri Lal Bahadur Shastri Govt. Medical College & Hospital Nerchowk and PHCs in the Mandi district. Filed RTIs and understood the pain points of all stakeholders to address everyone’s challenges.
 2. On the technical front we wanted to figure out the humidity problem first and foremost. Having failed with our earlier approach we started searching for better alternatives and started looking at products already in the market when we found out about piezo-electric humidifiers. Hence we started planning our product around this.
@@ -171,7 +169,7 @@ For instance, the phototherapy unit has been made fully modular, allowing it to 
 
 ![Modular phototherapy and warmer assembly](../../assets/syncubator/19.png)
 
-**Outcomes:**
+### Outcomes
 
 ![The second prototype](../../assets/syncubator/20.png)
 
@@ -181,7 +179,7 @@ For instance, the phototherapy unit has been made fully modular, allowing it to 
 
 This time as well we didn’t meet all our objectives but now we know how to get everything done. We gained a lot of knowledge around electronics, cloud architecture and manufacturing aspects of product development.
 
-**Our Shortcomings:**
+### Our shortcomings
 
 - We couldn’t increase humidity beyond 47%. But we know that we just have to double our humidification capacity to tackle this.
 - The radiant warmer gets way too hot and burns the insulation behind it.

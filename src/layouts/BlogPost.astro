@@ -1,13 +1,20 @@
 ---
+import type { MarkdownHeading } from 'astro';
 import type { CollectionEntry } from 'astro:content';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import Header from '../components/Header.astro';
+import TableOfContents from '../components/TableOfContents.astro';
 
-type Props = Partial<CollectionEntry<'blog'>['data']> & { title: string; description: string; pubDate: Date };
+type Props = Partial<CollectionEntry<'blog'>['data']> & {
+	title: string;
+	description: string;
+	pubDate: Date;
+	headings?: MarkdownHeading[];
+};
 
-const { title, description, pubDate, updatedDate } = Astro.props;
+const { title, description, pubDate, updatedDate, headings = [] } = Astro.props;
 ---
 
 <html lang="en">
@@ -16,13 +23,17 @@ const { title, description, pubDate, updatedDate } = Astro.props;
 	</head>
 	<body>
 		<Header />
-		<main class="page">
+		<main class="post-layout">
+			<aside class="toc-col">
+				<TableOfContents headings={headings} variant="side" />
+			</aside>
 			<article>
 				<h1>{title}</h1>
 				<p class="meta">
 					<FormattedDate date={pubDate} />
 					{updatedDate && <span> · updated <FormattedDate date={updatedDate} /></span>}
 				</p>
+				<TableOfContents headings={headings} variant="inline" />
 				<slot />
 			</article>
 		</main>
@@ -30,10 +41,45 @@ const { title, description, pubDate, updatedDate } = Astro.props;
 	</body>
 </html>
 <style>
+	.post-layout {
+		display: grid;
+		grid-template-columns: 1fr minmax(0, 40rem) 1fr;
+		column-gap: 3rem;
+		padding: 4rem 1.25rem 5rem;
+	}
+	article {
+		grid-column: 2;
+		grid-row: 1;
+		min-width: 0;
+	}
+	.toc-col {
+		grid-column: 1;
+		grid-row: 1;
+		justify-self: end;
+		width: 100%;
+		max-width: 15rem;
+	}
 	.meta {
 		color: var(--muted);
 		font-size: 0.9em;
 		margin-bottom: 2.5rem;
+	}
+	@media (max-width: 1099px) {
+		.post-layout {
+			grid-template-columns: minmax(0, 40rem);
+			justify-content: center;
+		}
+		article {
+			grid-column: 1;
+		}
+		.toc-col {
+			display: none;
+		}
+	}
+	@media (max-width: 600px) {
+		.post-layout {
+			padding-top: 2.5rem;
+		}
 	}
 </style>
 <style is:global>
@@ -45,8 +91,6 @@ const { title, description, pubDate, updatedDate } = Astro.props;
 		color: var(--muted);
 		font-size: 0.85em;
 	}
-</style>
-<style is:global>
 	article table {
 		display: block;
 		overflow-x: auto;
