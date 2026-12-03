@@ -15,11 +15,12 @@ type Props = Partial<CollectionEntry<'blog'>['data']> & {
 };
 
 const { title, description, pubDate, updatedDate, headings = [] } = Astro.props;
+const isPost = Astro.url.pathname.startsWith('/blog/');
 ---
 
 <html lang="en">
 	<head>
-		<BaseHead title={title} description={description} />
+		<BaseHead title={title} description={description} article={isPost ? { pubDate, updatedDate } : undefined} />
 	</head>
 	<body>
 		<Header />
